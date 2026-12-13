@@ -79,19 +79,28 @@ jobs:
       - name: Update and install feeds
         run: |
          df -hT
-          #echo 'src-git custom https://github.com/kiddin9/kwrt-packages' >> feeds.conf.default
-          echo 'src-git fantastic_packages https://github.com/fantastic-packages/packages.git;master' >> feeds.conf.default
+          # ==================== 加源 ====================
+          # diskman（fantastic 源，注意 --root=feeds 不能少）
+          echo 'src-git --root=feeds fantastic_packages https://github.com/fantastic-packages/packages.git;master' >> feeds.conf.default
+          # autoreboot（kenzo 源里有）
           echo 'src-git kenzo https://github.com/kenzok8/openwrt-packages' >> feeds.conf.default
-          echo 'src-git small https://github.com/kenzok8/small' >> feeds.conf.default
-          # ===== 新增：diskman 专用 parted Makefile（这步最关键）=====
+          # passwall2 官方源
+          echo 'src-git passwall2_luci https://github.com/Openwrt-Passwall/openwrt-passwall2.git;main' >> feeds.conf.default
+          # passwall2 的依赖包源（xray/sing-box/shadowsocks-rust 等核心）
+          echo 'src-git passwall_packages https://github.com/Openwrt-Passwall/openwrt-passwall-packages.git;main' >> feeds.conf.default
+
+          # ==================== 拉第三方源码（必须在 feeds update 之前）===================
+          # diskman 专用 parted Makefile（必须，fantastic 源也绕不开）
           mkdir -p package/parted
-          wget https://raw.githubusercontent.com/lisaac/luci-app-diskman/master/Parted.Makefile \
+          wget https://ghproxy.com/https://raw.githubusercontent.com/lisaac/luci-app-diskman/master/Parted.Makefile \
           -O package/parted/Makefile
+
+          # ==================== 更新 feeds ===================
           ./scripts/feeds update -a && ./scripts/feeds install -a
           unzip builder_repo/luci-app-accesscontrol.zip -d feeds/luci/applications
           ./scripts/feeds update luci 
           ./scripts/feeds install luci-app-accesscontrol
-          git clone https://github.com/Openwrt-Passwall/openwrt-passwall.git package/feeds/luci/luci-app-passwall
+          #git clone https://github.com/Openwrt-Passwall/openwrt-passwall.git package/feeds/luci/luci-app-passwall
           git clone https://github.com/Openwrt-Passwall/openwrt-passwall2.git package/feeds/luci/luci-app-passwall2
           git clone https://github.com/Openwrt-Passwall/openwrt-passwall-packages.git package/utils/passwall2
           git clone https://github.com/jerrykuku/luci-theme-argon.git package/feeds/luci/luci-theme-argon
