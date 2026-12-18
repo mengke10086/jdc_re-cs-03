@@ -1,0 +1,35 @@
+#!/bin/sh
+# 01-ov23-heal: 把 ov 从 p22 切到 p23，清旧标记，给 p23 打自家标记
+P23_UUID="e7b1e989-fd7b-4df4-8832-ed7f22704646"
+P22_UUID="eaec284f-e0ca-438c-969b-66d628e5ed93"
+MARK=/rom/note_extroot_p23
+
+# 自家标记（rom 只读，存在则跳过重复动作）
+[ -f "$MARK" ] || touch "$MARK" 2>/dev/null
+
+# 清旧 extroot 误标记（防 UUID mismatch 掉 ramoverlay）
+for mp in /overlay /mnt/data22 /mnt/mmcblk0p23; do
+	[ -d "$mp" ] && rm -f "$mp/.extroot-uuid" "$mp/etc/.extroot-uuid" 2>/dev/null
+done
+
+# 确保 fstab 指向 p23（双保险，防止被其他脚本覆盖）
+uci -q delete fstab.extroot
+uci set fstab.extroot=mount
+uci set fstab.extroot.target=/overlay
+uci set fstab.extroot.uuid="$P23_UUID"
+uci set fstab.extroot.fstype=ext4
+uci set fstab.extroot.enabled=1
+uci -q delete fstab.data22
+uci set fstab.data22=mount
+uci set fstab.data22.target=/mnt/data22
+uci set fstab.data22.uuid="$P22_UUID"
+uci set fstab.data22.fstype=ext4
+uci set fstab.data22.enabled=1
+uci set fstab.@global[0].delay_root=15
+uci set fstab.@global[0].check_fs=1
+uci commit fstab
+
+# 打标记到内置 ov，表示已完成 p23 切换
+mkdir -p /overlay/upper/etc
+echo "ov=p23 uuid=$P23_UUID switched" > /overlay/upper/etc/.ov23_mark 2>/dev/null
+exit 0
