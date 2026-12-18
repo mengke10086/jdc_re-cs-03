@@ -4,4 +4,10 @@
 awk '$5 >= 3071' /etc/ssh/moduli > /etc/ssh/moduli.safe
 mv /etc/ssh/moduli.safe /etc/ssh/moduli
 
+# --- ov23 兜底日志（不硬挂，只记录）---
+OV23_IP=$(uci get network.lan.ipaddr 2>/dev/null)
+OV23_OV=$(df -h /overlay 2>/dev/null | tail -1 | awk '{print $1}')
+logger -t ov23 "overlay=${OV23_OV} ip=${OV23_IP}"
+grep -q tmpfs /proc/mounts && logger -t ov23 "WARN ramoverlay fallback"
+
 exit 0
