@@ -1,0 +1,65 @@
+#
+# Copyright (C) 2019 OpenWrt.org
+#
+# This is free software, licensed under the GNU General Public License v2.
+# See /LICENSE for more information.
+#
+# parted 3.6 + GCC 15 fix (do_version signature)
+# 取代 diskman 官方 Parted.Makefile（那份是 3.3，会在 GCC 15 下编译失败）
+#
+include $(TOPDIR)/rules.mk
+
+PKG_NAME:=parted
+PKG_VERSION:=3.6
+PKG_RELEASE:=1
+
+PKG_BUILD_DIR:=$(BUILD_DIR)/parted-$(PKG_VERSION)
+PKG_SOURCE:=parted-$(PKG_VERSION).tar.xz
+PKG_SOURCE_URL:=@GNU/parted
+PKG_HASH:=3b43dbe33cca0f9a18601ebab56b7852b128ec1a3df3a9b30ccde5e73359e612
+
+PKG_FIXUP:=autoreconf
+PKG_INSTALL:=1
+
+include $(INCLUDE_DIR)/package.mk
+
+define Package/parted
+	SECTION:=utils
+	CATEGORY:=Utilities
+	SUBMENU:=Disc
+	TITLE:=parted Partition editor
+	URL:=http://www.gnu.org/software/parted/index.shtml
+	DEPENDS:=+libuuid +libreadline +libncurses +libblkid
+endef
+
+define Package/parted/description
+	GNU Parted - a disk partition manipulation program
+endef
+
+# 关键：修复 GCC 15 下 do_version 函数指针签名不匹配导致的编译错误
+# 报错：passing argument 2 of 'command_create' from incompatible pointer type
+#      expected 'int (*)(PedDevice **, PedDisk **)' but argument is 'int (*)(void)'
+define Build/Prepare
+	$(call Build/Prepare/Default)
+	sed -i 's/do_version ()/do_version (PedDevice** dev, PedDisk** diskp)/' \
+		$(PKG_BUILD_DIR)/parted/parted.c
+endef
+
+define Build/Configure
+	$(call Build/Configure/Default, \
+		--without-readline \
+		--disable-device-mapper \
+		--disable-nls \
+	)
+endef
+
+define Package/parted/install
+	$(INSTALL_DIR) $(1)/usr/sbin
+	$(INSTALL_DIR) $(1)/usr/lib
+	$(INSTALL_BIN) $(PKG_BUILD_DIR)/libparted/.libs/*.so* $(1)/usr/lib/
+	$(INSTALL_BIN) $(PKG_BUILD_DIR)/libparted/fs/.libs/*.so* $(1)/usr/lib/
+	$(INSTALL_BIN) $(PKG_BUILD_DIR)/parted/.libs/parted $(1)/usr/sbin/
+	$(INSTALL_BIN) $(PKG_BUILD_DIR)/partprobe/.libs/partprobe $(1)/usr/sbin/
+endef
+
+$(eval $(call BuildPackage,parted))
