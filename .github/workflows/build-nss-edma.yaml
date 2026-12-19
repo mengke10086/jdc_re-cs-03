@@ -89,23 +89,32 @@ jobs:
           # passwall2 的依赖包源（xray/sing-box/shadowsocks-rust 等核心）
           #echo 'src-git passwall2 https://github.com/Openwrt-Passwall/openwrt-passwall2.git;main' >> feeds.conf.default
 
+          # ==================== 更新 feeds（先更新，再放 parted，避免被覆盖） ====================
+          ./scripts/feeds update -a && ./scripts/feeds install -a
+
           # ==================== parted：用仓库内自带的 3.6 版 Makefile（已修 GCC 15） ====================
-          # 不要再 wget diskman 官方 Parted.Makefile（那份锁 3.3，GCC 15 会编译失败）
+          # 放在 update/install 之后：package/ 优先级高于 feeds/，且不会被 feeds update 覆盖
           mkdir -p package/parted
           cp builder_repo/parted-Makefile-3.6 package/parted/Makefile
           echo "=== parted Makefile 版本确认 ==="
           grep -E 'PKG_VERSION|PKG_HASH' package/parted/Makefile
 
           # ==================== 清掉 feeds 里可能存在的旧 parted，避免被选中覆盖 ====================
+          # 必须在 update -a 之后删，否则会被重新拉回来
           rm -rf feeds/packages/utils/parted feeds/kenzo/parted feeds/fantastic_packages/parted 2>/dev/null || true
 
-          # ==================== 更新 feeds ===================
-          ./scripts/feeds update -a && ./scripts/feeds install -a
           unzip builder_repo/luci-app-accesscontrol.zip -d feeds/luci/applications
           ./scripts/feeds update luci
           ./scripts/feeds install luci-app-accesscontrol
 
           ./scripts/feeds list -r nss | grep -q qca-nss-drv && echo "nss feed OK"
+
+      # ==================== GCC 15 兼容修补：必须在 feeds update 之后、make 之前 ====================
+      # feeds update 会重置源码，所以修补只能放在 update 之后；make 之前完成才生效
+      - name: GCC 15 兼容修补（老代码函数签名）
+        run: |
+          chmod +x builder_repo/gcc15-compat-fix.sh
+          ./builder_repo/gcc15-compat-fix.sh
 
       - name: Setup configuration and custom files
         run: |
