@@ -64,7 +64,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           path: "builder_repo"
-          
+
       - name: Add custom patches
         run: |
           df -hT
@@ -75,10 +75,10 @@ jobs:
               [ -f "$patch" ] && git apply --verbose "$patch"
             done
           fi
-            
+
       - name: Update and install feeds
         run: |
-         df -hT
+          df -hT
           # ==================== 加源 ====================
           # diskman（fantastic 源，注意 --root=feeds 不能少）
           echo 'src-git --root=feeds fantastic_packages https://github.com/fantastic-packages/packages.git;master' >> feeds.conf.default
@@ -88,26 +88,23 @@ jobs:
           #echo 'src-git passwall2_luci https://github.com/Openwrt-Passwall/openwrt-passwall-packages.git;main' >> feeds.conf.default
           # passwall2 的依赖包源（xray/sing-box/shadowsocks-rust 等核心）
           #echo 'src-git passwall2 https://github.com/Openwrt-Passwall/openwrt-passwall2.git;main' >> feeds.conf.default
-         
-          # ==================== 拉第三方源码（必须在 feeds update 之前）===================
-          # diskman 专用 parted Makefile（必须，fantastic 源也绕不开）
+
+          # ==================== parted：用仓库内自带的 3.6 版 Makefile（已修 GCC 15） ====================
+          # 不要再 wget diskman 官方 Parted.Makefile（那份锁 3.3，GCC 15 会编译失败）
           mkdir -p package/parted
-          wget https://ghproxy.com/https://raw.githubusercontent.com/lisaac/luci-app-diskman/master/Parted.Makefile \
-          -O package/parted/Makefile
+          cp builder_repo/parted-Makefile-3.6 package/parted/Makefile
+          echo "=== parted Makefile 版本确认 ==="
+          grep -E 'PKG_VERSION|PKG_HASH' package/parted/Makefile
+
+          # ==================== 清掉 feeds 里可能存在的旧 parted，避免被选中覆盖 ====================
+          rm -rf feeds/packages/utils/parted feeds/kenzo/parted feeds/fantastic_packages/parted 2>/dev/null || true
 
           # ==================== 更新 feeds ===================
           ./scripts/feeds update -a && ./scripts/feeds install -a
           unzip builder_repo/luci-app-accesscontrol.zip -d feeds/luci/applications
-          ./scripts/feeds update luci 
+          ./scripts/feeds update luci
           ./scripts/feeds install luci-app-accesscontrol
-          
-          #git clone https://github.com/Openwrt-Passwall/openwrt-passwall2.git package/feeds/luci/luci-app-passwall2
-          #git clone https://github.com/Openwrt-Passwall/openwrt-passwall-packages.git package/utils/passwall2
-          #git clone https://github.com/jerrykuku/luci-theme-argon.git package/feeds/luci/luci-theme-argon
-          #git clone https://github.com/jerrykuku/luci-app-argon-config.git package/feeds/luci/luci-app-argon-config
-          #git clone https://github.com/dgyangxf/luci-app-vlmcsd.git package/feeds/luci/luci-app-vlmcsd
-          #git clone https://github.com/im-0/openwrt-package.vlmcsd.git package/utils/vlmcsd
-          #git clone https://github.com/sbwml/openwrt-qBittorrent package/feeds/qBittorrent
+
           ./scripts/feeds list -r nss | grep -q qca-nss-drv && echo "nss feed OK"
 
       - name: Setup configuration and custom files
@@ -152,14 +149,14 @@ jobs:
           df -hT
           ./scripts/feeds update -a
           make download -j$(nproc)
-          
+
       - name: Build firmware
-        env: 
+        env:
           CMAKE_POLICY_VERSION_MINIMUM: 3.5
         run: |
           df -hT
           make check -j$(nproc) FIXUP=1 V=s
-          make -j$(nproc) IGNORE_ERRORS="n m" || make -j1 V=s IGNORE_ERRORS="n m"  # Retry single-threaded on failure
+          make -j$(nproc) IGNORE_ERRORS="n m" || make -j1 V=s IGNORE_ERRORS="n m"
           tar cvzf bin/targets/qualcommax/ipq50xx/snapshots.tar.gz -C bin packages/aarch64_cortex-a53 targets/qualcommax/ipq50xx/packages ../public-key.pem
 
       - name: Upload artifacts
@@ -171,7 +168,7 @@ jobs:
       - name: Check disk space usage
         if: always()
         run: df -hT
-        
+
   release:
     name: Create release
     needs: [check_commits, build]
