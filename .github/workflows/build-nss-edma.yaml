@@ -83,7 +83,7 @@ jobs:
           # diskman（fantastic 源，注意 --root=feeds 不能少）
           echo 'src-git --root=feeds fantastic_packages https://github.com/fantastic-packages/packages.git;master' >> feeds.conf.default
           # 主题包，dns过滤
-          echo 'src-git kenzo https://github.com/mengke10086/small-package' >> feeds.conf.default
+          echo 'src-git kenzo https://github.com/kenzok8/small-package' >> feeds.conf.default
           # passwall2 官方源
           #echo 'src-git passwall2_luci https://github.com/Openwrt-Passwall/openwrt-passwall-packages.git;main' >> feeds.conf.default
           # passwall2 的依赖包源（xray/sing-box/shadowsocks-rust 等核心）
