@@ -1,0 +1,41 @@
+#!/bin/sh
+# 99-custom: LAN IP / 防火墙 / 关IPv6 / offload / banIP / uHTTPd
+# 注意：wireless 已交由 /etc/config/wireless 静态配置，本脚本不再碰无线
+
+# --- LAN IP ---
+uci set network.lan=interface
+uci set network.lan.device='br-lan'
+uci set network.lan.proto='static'
+uci set network.lan.ipaddr='192.168.100.1'
+uci set network.lan.netmask='255.255.255.0'
+uci set network.lan.ipv6='0'
+
+# --- 关闭 IPv6 / offload ---
+uci set network.globals.packet_steering='0'
+uci set network.@device[0].flow_offloading='0'
+uci set network.@device[0].flow_offloading_hw='0'
+uci set network.@device[0].ipv6='0'
+uci set network.wan.ipv6='0'
+uci set network.lan.delegate='0'
+uci commit network
+
+# --- DHCP: 关 IPv6 相关 ---
+uci -q delete dhcp.lan.dhcpv6
+uci -q delete dhcp.lan.ra
+uci commit dhcp
+
+# --- 防火墙: WAN 区 input/forward DROP ---
+uci set firewall.@zone[1].input='DROP'
+uci set firewall.@zone[1].forward='DROP'
+uci commit firewall
+
+# --- uHTTPd 强制 HTTPS ---
+uci set uhttpd.main.redirect_https='1'
+uci commit uhttpd
+
+# --- banIP: 增加 doh feed ---
+uci -q delete banip.global.ban_feed
+uci add_list banip.global.ban_feed='doh'
+uci commit banip
+
+exit 0
