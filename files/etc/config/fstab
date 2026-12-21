@@ -6,12 +6,12 @@ config global
 
 config mount 'extroot'
 	option target '/overlay'
-	option uuid 'e7b1e989-fd7b-4df4-8832-ed7f22704646'
+	option uuid '763b4f06-3acc-4e20-9f4d-c9aa70bb7035'
 	option fstype 'ext4'
 	option enabled '1'
 
 config mount 'data22'
 	option target '/mnt/data22'
-	option uuid 'eaec284f-e0ca-438c-969b-66d628e5ed93'
+	option uuid 'b32a1d98-e87a-47a1-8267-9a4a4d5bb0c9'
 	option fstype 'ext4'
 	option enabled '1'
