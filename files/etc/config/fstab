@@ -1,17 +1,13 @@
 config global
-	option delay_root '15'
-	option check_fs '1'
-	option auto_mount '1'
-	option anon_mount '0'
+        option anon_mount '0'
+        option auto_mount '0'
+        option delay_root '0'
+        option check_fs '0'
 
-config mount 'extroot'
-	option target '/overlay'
-	option uuid '763b4f06-3acc-4e20-9f4d-c9aa70bb7035'
-	option fstype 'ext4'
-	option enabled '1'
-
-config mount 'data22'
-	option target '/mnt/data22'
-	option uuid 'b32a1d98-e87a-47a1-8267-9a4a4d5bb0c9'
-	option fstype 'ext4'
-	option enabled '1'
+config mount
+        option target   '/overlay'
+        option partuuid 'dcad4755-922c-4830-b042-cc8d2a381f630'
+        option fstype   'ext4'
+        option options  'rw,noatime'
+        option enabled  '1'
+        option enabled_fsck '1'
