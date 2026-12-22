@@ -106,6 +106,8 @@ jobs:
           unzip builder_repo/luci-app-accesscontrol.zip -d feeds/luci/applications
           ./scripts/feeds update luci
           ./scripts/feeds install luci-app-accesscontrol
+          
+          git clone https://github.com/anothaDev/luci-theme-vantage.git package/feeds/luci/luci-theme-vantage
 
           ./scripts/feeds list -r nss | grep -q qca-nss-drv && echo "nss feed OK"
 
