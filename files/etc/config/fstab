@@ -6,7 +6,7 @@ config global
 
 config mount
         option target   '/overlay'
-        option partuuid 'dcad4755-922c-4830-b042-cc8d2a381f630'
+        option partuuid '5c2851b5-a8e3-3cea-f6e2-495bc2135cbb'
         option fstype   'ext4'
         option options  'rw,noatime'
         option enabled  '1'
